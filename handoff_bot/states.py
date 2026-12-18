@@ -5,7 +5,7 @@ took it. A case is closed back to `bot` (an open case may be closed by any opera
 only by the one who took it). While a chat is not in `bot`, no model call is made (bot.py asks
 `state()` first). Every write is one `BEGIN IMMEDIATE` transaction on its own connection, so two
 operators pressing Take at once cannot both win: the loser gets `TakeResult(won=False)`.
-No message text is stored, only ids, states, reasons and times.
+No message text is stored, only ids, states, reasons, times and the bot's own close notes.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ BOT, WAITING, HUMAN = "bot", "waiting", "human"
 STATES = (BOT, WAITING, HUMAN)
 LEGAL = frozenset({(BOT, WAITING), (WAITING, HUMAN), (HUMAN, BOT), (WAITING, BOT)})
 OPEN, TAKEN, CLOSED = "open", "taken", "closed"
+SYSTEM = 0  # the operator id of a close made by the bot itself (no Telegram user has id 0)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS chats (
@@ -38,7 +39,8 @@ CREATE TABLE IF NOT EXISTS cases (
   card_message_id INTEGER,
   opened TEXT NOT NULL,
   taken TEXT,
-  closed TEXT
+  closed TEXT,
+  note TEXT
 );
 CREATE TABLE IF NOT EXISTS thread (
   message_id INTEGER PRIMARY KEY,
@@ -68,6 +70,7 @@ class Case:
     reason: str
     operator_id: int | None
     card_message_id: int | None
+    note: str | None = None  # why the bot itself closed the case (SYSTEM), else None
 
 
 @dataclass(frozen=True)
@@ -88,7 +91,7 @@ def _case(row) -> Case | None:
     return None if row is None else Case(*row)
 
 
-CASE_COLUMNS = "id, chat_id, status, reason, operator_id, card_message_id"
+CASE_COLUMNS = "id, chat_id, status, reason, operator_id, card_message_id, note"
 
 
 class Store:
@@ -186,8 +189,9 @@ class Store:
             self._move(con, case.chat_id, HUMAN, case_id)
             return TakeResult(True, self._get(con, case_id), "taken")
 
-    def close_case(self, case_id: int, operator_id: int) -> CloseResult:
-        """human -> bot (or waiting -> bot) for the case; a taken case only by its operator."""
+    def close_case(self, case_id: int, operator_id: int, note: str | None = None) -> CloseResult:
+        """human -> bot (or waiting -> bot) for the case; a taken case only by its operator.
+        `note` (stored with the case) says why the bot itself closed it."""
         with self._tx() as con:
             case = self._get(con, case_id)
             if case is None:
@@ -197,8 +201,8 @@ class Store:
             if case.status == TAKEN and case.operator_id != operator_id:
                 return CloseResult(False, case, "not_yours")
             con.execute(
-                "UPDATE cases SET status = ?, closed = ? WHERE id = ?",
-                (CLOSED, self.now(), case_id),
+                "UPDATE cases SET status = ?, closed = ?, note = ? WHERE id = ?",
+                (CLOSED, self.now(), note, case_id),
             )
             self._move(con, case.chat_id, BOT, None)
             return CloseResult(True, self._get(con, case_id), "closed")

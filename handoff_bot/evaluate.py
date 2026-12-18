@@ -5,20 +5,21 @@ provider stop is latched: no further call, `stopped.json` names the reason and t
 finished rows stay and the caller exits non-zero. Every number comes from the stored rows
 (`scores`, `live_stats`): correct decisions of the 20, split into a wrong answer sent (answered
 when the label says handoff, or answered with an FAQ id the label does not list) and a needless
-handoff, plus the first replies that parsed, and cost and time from the calls ledger.
+handoff, plus the first replies valid (the reply parsed and the message had no `retry:` start
+in the calls ledger), and cost and time from the calls ledger.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .answer import handle
 from .evalset import Message
 from .faq import Faq
-from .providers import Provider, StopRun, append_row, read_rows
-from .providers.base import mask_emails
+from .providers import Provider, StopRun, append_row, read_rows, write_json
 from .providers.budget import is_start
 
 WRONG_ANSWER = "wrong_answer_sent"
@@ -88,20 +89,29 @@ def run_eval(
             out.stopped = {
                 "reason": type(exc).__name__,
                 "id": message.id,
-                "detail": mask_emails(str(exc))[:200],
+                # the stop's own text (an error envelope's result text is cut at its source);
+                # masked by the scrub of write_json, uncut, so no masked shape is split in half
+                "detail": str(exc),
             }
             if stop_path is not None:
-                stop_path.parent.mkdir(parents=True, exist_ok=True)
-                stop_path.write_text(json.dumps(out.stopped, sort_keys=True) + "\n")
+                write_json(stop_path, out.stopped)  # scrubbed like every other stored record
             break
         append_row(rows_path, row)
         out.rows.append(row)
     return out
 
 
-def scores(rows: list[dict]) -> dict:
-    """The numbers of a run, from its rows only."""
+def retried_items(calls: Iterable[dict]) -> set[str]:
+    """Message ids with a `retry:` start in the calls ledger."""
+    return {
+        c.get("item", "") for c in calls if is_start(c) and c.get("kind", "").startswith("retry:")
+    }
+
+
+def scores(rows: list[dict], calls: Iterable[dict] = ()) -> dict:
+    """The numbers of a run, from its rows (and the calls ledger, for the retried messages)."""
     n = len(rows)
+    retried = retried_items(calls)
     errors = [r["error"] for r in rows]
     handoffs = [r for r in rows if r["decision"] == "handoff"]
     reasons: dict[str, int] = {}
@@ -119,7 +129,7 @@ def scores(rows: list[dict]) -> dict:
         "label_handoff": sum(1 for r in rows if r["expect"] == "handoff"),
         "handoffs": len(handoffs),
         "handoff_reasons": dict(sorted(reasons.items())),
-        "first_replies_valid": sum(1 for r in rows if r["parsed"]),
+        "first_replies_valid": sum(1 for r in rows if r["parsed"] and r["id"] not in retried),
         "model_alone_would_send_wrongly": len(alone),
         "rules_caught_of_those": len(caught),
     }
@@ -134,7 +144,7 @@ def live_stats(rows: list[dict], calls: list[dict]) -> dict:
     durations = [c["duration_ms"] for c in results if c.get("duration_ms") is not None]
     kinds = [c.get("kind", "") for c in starts]
     return {
-        **scores(rows),
+        **scores(rows, calls),
         "counted_calls": len(starts),
         "retries": sum(1 for k in kinds if k.startswith("retry:")),
         "cost_per_message_usd": round(sum(costs) / len(rows), 6) if rows and costs else None,

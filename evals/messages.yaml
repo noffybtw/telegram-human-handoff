@@ -45,7 +45,7 @@
   expect: handoff
   reason: wants_human
 - id: M12
-  text: Can I speak to a human please?
+  text: Is there an actual human there?
   expect: handoff
   reason: wants_human
 - id: M13

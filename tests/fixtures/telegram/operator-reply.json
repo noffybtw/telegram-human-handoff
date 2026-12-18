@@ -9,7 +9,7 @@
       "language_code": "en"
     },
     "chat": {
-      "id": 9001,
+      "id": -9001,
       "type": "supergroup",
       "title": "Operators"
     },
@@ -23,7 +23,7 @@
         "first_name": "Thistledown support"
       },
       "chat": {
-        "id": 9001,
+        "id": -9001,
         "title": "Operators",
         "type": "supergroup"
       },

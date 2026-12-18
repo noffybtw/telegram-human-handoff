@@ -54,6 +54,11 @@ SESSION_PLACEHOLDER = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1"
 UUID_PLACEHOLDER = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee2"
 EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}")
 EMAIL_PLACEHOLDER = "<email>"
+# inside any text written to disk (an error envelope's result text quoted in stopped.json, ...)
+UUID_TEXT = re.compile(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
+UUID_TEXT_PLACEHOLDER = "<uuid>"
+DIGIT_RUN = re.compile(r"(?<!\d)\d{10,}(?!\d)")
+DIGIT_RUN_PLACEHOLDER = "<digits>"
 FLOAT_DECIMALS = 6  # float tails are rounded at write time (a long digit run reads as a phone)
 # the claude-cli provider refuses to start when one of these is set
 OTHER_AUTH = (
@@ -84,8 +89,15 @@ def mask_emails(text: str) -> str:
     return EMAIL.sub(EMAIL_PLACEHOLDER, text)
 
 
+def mask_text(text: str) -> str:
+    """E-mails, uuid-shaped ids and runs of ten or more digits inside a text."""
+    text = UUID_TEXT.sub(UUID_TEXT_PLACEHOLDER, mask_emails(text))
+    return DIGIT_RUN.sub(DIGIT_RUN_PLACEHOLDER, text)
+
+
 def scrub(value: Any) -> Any:
-    """Copy of value with session_id / uuid replaced, e-mails masked and floats rounded."""
+    """Copy of value with session_id / uuid replaced, e-mails, uuid-shaped text and long digit
+    runs masked inside every text, and floats rounded."""
     if isinstance(value, dict):
         out = {}
         for k, v in value.items():
@@ -94,12 +106,12 @@ def scrub(value: Any) -> Any:
             elif k == "uuid" and isinstance(v, str):
                 out[k] = UUID_PLACEHOLDER
             else:
-                out[mask_emails(k) if isinstance(k, str) else k] = scrub(v)
+                out[mask_text(k) if isinstance(k, str) else k] = scrub(v)
         return out
     if isinstance(value, list | tuple):
         return [scrub(v) for v in value]
     if isinstance(value, str):
-        return mask_emails(value)
+        return mask_text(value)
     if isinstance(value, float):
         return round(value, FLOAT_DECIMALS)
     return value

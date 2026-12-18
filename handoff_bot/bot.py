@@ -3,7 +3,10 @@
 Customer chat, by the chat's state (states.py): `bot` -> one model call, rules.decide() decides,
 the answer or a holding message goes back and a handoff opens a case card in the operator chat;
 `waiting` / `human` -> NO model call, the message is forwarded to the case thread in the operator
-chat and the bot stays silent. Operator chat: Take (first press wins, the other gets "already
+chat (the whole text, split into several lines when it is longer than one Telegram message) and
+the bot stays silent. When the card cannot be posted (Telegram refuses the call), the case is
+closed by the bot at once, the chat goes back to `bot` and the customer is asked to write again,
+so no case is left without a card. Operator chat: Take (first press wins, the other gets "already
 taken") and Close buttons on the card; once taken, an operator's reply to any message of the case
 thread goes to the customer. Anyone who can write in the operator chat can press the buttons (the
 chat's membership is the access control, see README limits).
@@ -16,6 +19,7 @@ import logging
 from dataclasses import dataclass, field
 
 from aiogram import Bot, F, Router
+from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, Message, ReplyParameters
 
@@ -24,7 +28,7 @@ from .answer import Handled, handle
 from .faq import Faq
 from .providers import Provider, StopRun
 from .rules import decide
-from .states import BOT, IllegalTransition, Store
+from .states import BOT, SYSTEM, IllegalTransition, Store
 
 log = logging.getLogger("handoff_bot")
 
@@ -33,6 +37,7 @@ GREETING = (
     "If I cannot help, I pass you to a colleague."
 )
 HOLDING = "I am passing this to a colleague. Please wait here, a person will reply in this chat."
+NO_PERSON = "I could not reach a person right now, please write again in a few minutes."
 JOINED = "A colleague has taken over this chat. You can write here."
 CLOSED = "This conversation is closed. You can ask me another question."
 TEXT_ONLY = "I can read text messages only."
@@ -67,20 +72,27 @@ async def _forward(bot: Bot, services: Services, chat_id: int, text: str) -> Non
         return
     # a card that is not posted yet (another process is still sending it): a plain line
     reply = ReplyParameters(message_id=case.card_message_id) if case.card_message_id else None
-    sent = await bot.send_message(
-        services.operator_chat_id, cards.thread_line(case.id, text), reply_parameters=reply
-    )
-    services.store.add_thread(case.id, sent.message_id)
+    for line in cards.thread_lines(case.id, text):
+        sent = await bot.send_message(services.operator_chat_id, line, reply_parameters=reply)
+        services.store.add_thread(case.id, sent.message_id)
 
 
-async def _open_case(bot: Bot, services: Services, chat_id: int, reason: str, text: str) -> None:
+async def _open_case(bot: Bot, services: Services, chat_id: int, reason: str, text: str) -> bool:
+    """True when the card is posted; False when Telegram refused it and the case was closed."""
     case = services.store.open_case(chat_id, reason)
-    card = await bot.send_message(
-        services.operator_chat_id,
-        cards.card_text(case.id, reason, text),
-        reply_markup=cards.keyboard(case.id),
-    )
+    try:
+        card = await bot.send_message(
+            services.operator_chat_id,
+            cards.card_text(case.id, reason, text),
+            reply_markup=cards.keyboard(case.id),
+        )
+    except TelegramAPIError as exc:
+        # nobody could ever Take or Close a case without a card: close it now, back to `bot`
+        log.warning("card of case %s not posted: %s", case.id, type(exc).__name__)
+        services.store.close_case(case.id, SYSTEM, note=f"card not posted: {type(exc).__name__}")
+        return False
     services.store.set_card(case.id, card.message_id)
+    return True
 
 
 async def on_start(message: Message, services: Services) -> None:
@@ -112,10 +124,13 @@ async def on_customer_text(message: Message, services: Services) -> None:
             await message.answer(decision.text or "")
             return
         try:
-            await _open_case(bot, services, chat_id, decision.reason or "", text)
+            posted = await _open_case(bot, services, chat_id, decision.reason or "", text)
         except IllegalTransition:
             # another process opened the case between the check and the insert
             await _forward(bot, services, chat_id, text)
+            return
+        if not posted:
+            await message.answer(NO_PERSON)
             return
         await message.answer(HOLDING)
 

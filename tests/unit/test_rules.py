@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 from handoff_bot import rules
 from handoff_bot.answer_schema import ModelAnswer, parse_answer
 from handoff_bot.rules import ORDER, TABLE, decide
-from tests.helpers import reply
+from tests.helpers import ROOT, reply
 
 IDS = frozenset(f"F{n:02d}" for n in range(1, 16))
 
@@ -22,29 +22,32 @@ def test_the_one_table_of_thresholds_and_words_is_pinned():
     assert TABLE == {
         "min_confidence": 0.7,
         "sensitive_keywords": (
-            "lawyer",
-            "sue",
-            "court",
-            "legal action",
-            "chargeback",
-            "fraud",
-            "scam",
-            "hacked",
-            "unauthorized",
-            "unauthorised",
-            "police",
-            "personal data",
-            "data protection",
-            "gdpr",
-            "injured",
-            "allergic reaction",
-            "unsafe",
+            r"lawyers?",
+            r"su(?:e|es|ed|ing)",
+            r"courts?",
+            r"legal actions?",
+            r"chargebacks?",
+            r"fraud\w*",
+            r"scam\w*",
+            r"hack\w*",
+            r"unauthori[sz]ed",
+            r"police",
+            r"personal data",
+            r"data protection",
+            r"gdpr",
+            r"injur(?:e|es|ed|ing|y|ies)",
+            r"allergic reactions?",
+            r"unsafe",
         ),
         "human_patterns": (
-            r"\b(?:talk|speak|chat|connect|transfer|put)\b.{0,30}"
-            r"\b(?:human|person|operator|agent|manager|someone)\b",
-            r"\b(?:real|live) (?:person|human|agent)\b",
-            r"\b(?:human|operator|agent)\b,? (?:please|now)\b",
+            r"\b(?:talk|speak|chat|connect|transfer|through)\b.{0,30}"
+            r"\b(?:human|person|operator|agent|manager)\b",
+            r"\b(?:talk|speak) (?:to|with) (?:someone|somebody)\b",
+            r"\b(?:want|need|get|give me)\b.{0,12}"
+            r"\b(?:human|person|operator|agent|someone real|somebody real)\b",
+            r"\b(?:real|live|actual) (?:person|human|agent|operator)\b",
+            r"\b(?:human|person|operator|agent)\b,? (?:please|now)\b",
+            r"^\W*(?:an? |the )?(?:human|person|operator|agent)\W*$",
         ),
     }
     assert ORDER == (
@@ -142,6 +145,79 @@ def test_all_fired_rules_are_listed_and_the_reason_is_the_first_in_order():
 )
 def test_keywords_match_whole_words_without_case_or_spacing(text, human, sensitive):
     assert rules.says_human(text) is human and rules.is_sensitive(text) is sensitive
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I want a human",
+        "Can I get a human?",
+        "I need a person",
+        "Human!",
+        "operator",
+        "Is there an actual human there?",
+        "give me a real person",
+        "Can I talk to someone?",
+        "a person, please",
+    ],
+)
+def test_a_plain_request_for_a_person_is_caught_by_the_code(text):
+    assert rules.says_human(text) is True
+    d = decide(text, parsed(), IDS)  # a confident, grounded answer: only the rule hands it off
+    assert d.action == "handoff" and d.reason == "wants_human"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Can I put someone else's name on the parcel?",
+        "Can I chat with someone about F01?",
+        "Is the person who signs for the parcel needed?",
+        "Do you ship to a human resources department?",
+    ],
+)
+def test_a_message_that_only_mentions_a_person_is_not_a_request_for_one(text):
+    assert rules.says_human(text) is False
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I am suing you",
+        "we sued shops before",
+        "She sues every shop",
+        "my lawyers will call",
+        "I was scammed",
+        "this is a scam",
+        "a fraudulent charge",
+        "a hacker got in",
+        "my account was hacked",
+        "I filed chargebacks",
+        "the courts will decide",
+        "we are taking legal actions",
+        "my son got an injury from the lamp",
+        "two people were injured",
+        "it caused allergic reactions",
+        "UNAUTHORISED payment",
+    ],
+)
+def test_inflected_forms_of_the_sensitive_words_are_caught(text):
+    assert rules.is_sensitive(text) is True
+    assert decide(text, parsed(), IDS).reason == "sensitive_topic"
+
+
+@pytest.mark.parametrize(
+    "text", ["Is there an issue with my order?", "a shackle for the gate", "My courtyard lamp"]
+)
+def test_a_stem_still_needs_a_word_start(text):
+    assert rules.is_sensitive(text) is False
+
+
+def test_the_two_known_false_positives_of_the_word_list_are_named_in_the_readme():
+    assert rules.is_sensitive("Can my sister Sue pick it up?")
+    assert rules.is_sensitive("Is the food court near you?")
+    limits = (ROOT / "README.md").read_text().split("## Failure modes and limits", 1)[1]
+    assert "Sue" in limits and "food court" in limits
 
 
 @given(

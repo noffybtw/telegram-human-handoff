@@ -4,8 +4,9 @@ The model gets the FAQ (ids, questions, answers) in the system text and the cust
 one JSON object; it knows no chat id, user id, name or operator. It answers with one strict object
 (answer_schema.py); rules.decide() alone decides whether that answer is sent. There is no repair
 call: a reply that does not parse is handed to a person. A provider failure that is not a stop
-(no valid reply after the counted retry) is handed to a person too; a stop (StopRun: CLI down,
-error envelope, cap reached) propagates, and the caller latches it.
+(no valid reply after the counted retry), or any other exception raised by the provider, is
+handed to a person too (`llm_unavailable`), so a message is never dropped; a stop (StopRun: CLI
+down, error envelope, cap reached) propagates, and the caller latches it.
 """
 
 from __future__ import annotations
@@ -65,6 +66,11 @@ class Handled:
     error: str | None = None  # the provider failure that is not a stop
 
 
+def _unavailable(message: str, faq: Faq, exc: Exception) -> Handled:
+    decision = decide(message, None, faq.ids, unavailable=True)
+    return Handled(decision, False, [f"call failed: {type(exc).__name__}"], error=str(exc)[:200])
+
+
 def handle(provider: Provider, faq: Faq, message: str, item: str = "") -> Handled:
     """StopRun propagates; every other outcome is a Handled with the code's decision."""
     try:
@@ -72,10 +78,9 @@ def handle(provider: Provider, faq: Faq, message: str, item: str = "") -> Handle
     except StopRun:
         raise
     except ProviderError as exc:
-        decision = decide(message, None, faq.ids, unavailable=True)
-        return Handled(
-            decision, False, [f"call failed: {type(exc).__name__}"], error=str(exc)[:200]
-        )
+        return _unavailable(message, faq, exc)
+    except Exception as exc:  # a provider bug (the fake's unscripted call, ...): still a person
+        return _unavailable(message, faq, exc)
     parsed, problems = parse_answer(done.text)
     decision = decide(message, parsed, faq.ids)
     flag = parsed.handoff if isinstance(parsed, ModelAnswer) else None

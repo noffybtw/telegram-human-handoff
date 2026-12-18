@@ -16,30 +16,38 @@ from .answer_schema import ModelAnswer
 
 TABLE = {
     "min_confidence": 0.7,
+    # regular expressions, each matched as a whole word (any case, any spacing): a stem with the
+    # suffixes it takes, so that "suing", "lawyers", "scammed" or "hacker" are caught too
     "sensitive_keywords": (
-        "lawyer",
-        "sue",
-        "court",
-        "legal action",
-        "chargeback",
-        "fraud",
-        "scam",
-        "hacked",
-        "unauthorized",
-        "unauthorised",
-        "police",
-        "personal data",
-        "data protection",
-        "gdpr",
-        "injured",
-        "allergic reaction",
-        "unsafe",
+        r"lawyers?",
+        r"su(?:e|es|ed|ing)",
+        r"courts?",
+        r"legal actions?",
+        r"chargebacks?",
+        r"fraud\w*",
+        r"scam\w*",
+        r"hack\w*",
+        r"unauthori[sz]ed",
+        r"police",
+        r"personal data",
+        r"data protection",
+        r"gdpr",
+        r"injur(?:e|es|ed|ing|y|ies)",
+        r"allergic reactions?",
+        r"unsafe",
     ),
     "human_patterns": (
-        r"\b(?:talk|speak|chat|connect|transfer|put)\b.{0,30}"
-        r"\b(?:human|person|operator|agent|manager|someone)\b",
-        r"\b(?:real|live) (?:person|human|agent)\b",
-        r"\b(?:human|operator|agent)\b,? (?:please|now)\b",
+        # a verb of contact and a person ("put" is not one: "put someone else's name on it")
+        r"\b(?:talk|speak|chat|connect|transfer|through)\b.{0,30}"
+        r"\b(?:human|person|operator|agent|manager)\b",
+        # talking to "someone" is a request; chatting with someone about a topic is not
+        r"\b(?:talk|speak) (?:to|with) (?:someone|somebody)\b",
+        r"\b(?:want|need|get|give me)\b.{0,12}"
+        r"\b(?:human|person|operator|agent|someone real|somebody real)\b",
+        r"\b(?:real|live|actual) (?:person|human|agent|operator)\b",
+        r"\b(?:human|person|operator|agent)\b,? (?:please|now)\b",
+        # the whole message is the request: "Human!", "operator", "a person?"
+        r"^\W*(?:an? |the )?(?:human|person|operator|agent)\W*$",
     ),
 }
 # every reason a handoff can carry, in the order the rules are checked (the first fired wins)
@@ -56,7 +64,7 @@ ORDER = (
 # the model's own reasons that name a rule of their own; the others are `model_handoff`
 MODEL_REASON_RULE = {"wants_human": "wants_human", "sensitive_topic": "sensitive_topic"}
 
-_SENSITIVE = tuple(re.compile(rf"\b{re.escape(w)}\b") for w in TABLE["sensitive_keywords"])
+_SENSITIVE = tuple(re.compile(rf"\b(?:{w})\b") for w in TABLE["sensitive_keywords"])
 _HUMAN = tuple(re.compile(p) for p in TABLE["human_patterns"])
 
 

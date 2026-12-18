@@ -131,3 +131,29 @@ def test_the_call_carries_the_kind_and_the_item_and_no_ids_of_ours(faq):
     kind, item, system, user = provider.calls[0]
     assert (kind, item) == ("answer", "M42")
     assert json.loads(user) == {"customer_message": "Where is it?"}
+
+
+def test_a_key_written_twice_does_not_parse_and_is_handed_off():
+    from handoff_bot.faq import load_faq
+    from handoff_bot.rules import decide
+
+    text = reply(confidence=0.1)[:-1] + ', "confidence": 0.99}'
+    assert json.loads(text)["confidence"] == 0.99  # plain json.loads would keep the last value
+    answer, problems = parse_answer(text)
+    assert answer is None and problems == ["reply names the key 'confidence' twice"]
+    d = decide("How long does delivery take?", answer, load_faq().ids)
+    assert d.action == "handoff" and d.reason == "unparsable_answer"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [RuntimeError("provider bug"), KeyError("x"), ValueError("bad")],
+    ids=["runtime", "key", "value"],
+)
+def test_any_other_exception_of_the_provider_is_a_handoff_not_a_dropped_message(faq, error):
+    def broken(system, user, kind):
+        raise error
+
+    handled = handle(FakeProvider(broken), faq, "How long does delivery take?")
+    assert handled.decision.action == "handoff" and handled.decision.reason == "llm_unavailable"
+    assert handled.problems == [f"call failed: {type(error).__name__}"] and not handled.parsed

@@ -28,6 +28,7 @@ from .providers import (
     read_rows,
     write_json,
 )
+from .providers.base import mask_text
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN_ENV = "HANDOFF_BOT_TOKEN"  # the real Telegram token of `serve`; read from here only
@@ -71,13 +72,13 @@ def cmd_simulate(args) -> int:
     return 0
 
 
-def do_eval(messages, faq, provider, out: Path, resume: bool) -> int:
+def do_eval(messages, faq, provider, out: Path, resume: bool, calls: Path | None = None) -> int:
     rows_path = out / "rows.jsonl"
     if rows_path.exists() and not resume:
         raise UsageError(f"{rows_path} exists: pass --resume to continue that batch")
     outcome = run_eval(messages, faq, provider, rows_path, out / "stopped.json")
     rows = read_rows(rows_path)
-    s = scores(rows)
+    s = scores(rows, read_rows(calls) if calls is not None else [])
     write_json(out / "eval.json", s)
     write_text(out / "eval.md", eval_markdown(s, rows))
     print(
@@ -88,7 +89,8 @@ def do_eval(messages, faq, provider, out: Path, resume: bool) -> int:
     if outcome.stopped:
         print(
             f"STOPPED at {outcome.stopped['id']}: {outcome.stopped['reason']} "
-            f"({outcome.stopped['detail']}); finished rows stay, fix the cause and resume"
+            f"({mask_text(outcome.stopped['detail'])[:200]}); finished rows stay, fix the cause "
+            "and resume"
         )
         return 1
     return 0
@@ -97,7 +99,9 @@ def do_eval(messages, faq, provider, out: Path, resume: bool) -> int:
 def cmd_eval(args) -> int:
     faq = load_faq()
     messages = load_messages(faq, args.messages)
-    return do_eval(messages, faq, make_provider(args, messages), args.out, args.resume)
+    provider = make_provider(args, messages)
+    calls = args.calls if args.provider == "claude-cli" else None
+    return do_eval(messages, faq, provider, args.out, args.resume, calls)
 
 
 def cmd_live_stats(args) -> int:
@@ -129,6 +133,11 @@ def cmd_serve(args) -> int:
     from .bot import Services, make_router
     from .states import Store
 
+    if args.provider == "fake":
+        raise UsageError(
+            "serve needs --provider claude-cli: the fake provider answers only the scripted "
+            "eval messages"
+        )
     value = os.environ.get(TOKEN_ENV)
     if not value:
         raise UsageError(

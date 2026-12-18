@@ -31,7 +31,7 @@ def test_the_fake_session_records_calls_and_answers_in_the_bot_api_shape():
             reply_parameters=ReplyParameters(message_id=3),
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[]),
         )
-        edited = await bot.edit_message_reply_markup(chat_id=9001, message_id=sent.message_id)
+        edited = await bot.edit_message_reply_markup(chat_id=-9001, message_id=sent.message_id)
         ok = await bot.answer_callback_query("cb1", text="done", show_alert=True)
         return sent, edited, ok
 
@@ -54,13 +54,33 @@ def test_the_fake_session_records_calls_and_answers_in_the_bot_api_shape():
     assert session.texts(4101) == ["hello"] and session.last_id == 1
 
 
+def test_the_fake_answers_with_the_chat_type_it_was_given():
+    session = FakeSession({-9001: "supergroup"})
+    bot = Bot(fake_token(), session=session)
+
+    async def go():
+        return await bot.send_message(-9001, "card"), await bot.send_message(4101, "hi")
+
+    group, private = run(go())
+    assert (group.chat.id, group.chat.type, group.chat.title) == (-9001, "supergroup", "Operators")
+    assert (private.chat.id, private.chat.type) == (4101, "private")
+
+
+def test_the_operator_chat_of_the_harness_is_a_supergroup_with_a_negative_id(tmp_path):
+    from handoff_bot.providers import FakeProvider
+    from handoff_bot.simulate import OPERATOR_CHAT, Harness
+
+    h = Harness(tmp_path, FakeProvider(lambda s, u, k: ""))
+    assert OPERATOR_CHAT == -9001 and h.session.chat_types == {-9001: "supergroup"}
+
+
 def test_a_method_the_fake_cannot_answer_fails_loudly():
     bot = Bot(fake_token(), session=FakeSession())
     with pytest.raises(NotImplementedError, match="getMe"):
         run(bot.get_me())
 
 
-CARD = bot_message(11, 9001, "card text")
+CARD = bot_message(11, -9001, "card text")
 
 
 @pytest.mark.parametrize(
@@ -75,7 +95,7 @@ CARD = bot_message(11, 9001, "card text")
             "operator-reply",
             lambda: text_update(
                 12,
-                9001,
+                -9001,
                 7001,
                 "Hello, I will check.",
                 86400,
@@ -84,7 +104,7 @@ CARD = bot_message(11, 9001, "card text")
                 reply_to=CARD,
             ),
         ),
-        ("callback-take", lambda: callback_update(13, 9001, 7001, CARD, "h:take:1")),
+        ("callback-take", lambda: callback_update(13, -9001, 7001, CARD, "h:take:1")),
     ],
 )
 def test_update_builders_give_the_fixture_shape_and_aiogram_parses_it(name, build):
@@ -99,7 +119,7 @@ def test_the_callback_fixture_parses_into_a_callback_query_with_its_card():
     raw = load_json(TELEGRAM / "callback-take.json")
     update = Update.model_validate(raw, context={"bot": Bot(fake_token(), session=FakeSession())})
     q = update.callback_query
-    assert q.data == "h:take:1" and q.from_user.id == 7001 and q.message.chat.id == 9001
+    assert q.data == "h:take:1" and q.from_user.id == 7001 and q.message.chat.id == -9001
     assert q.message.message_id == 11
 
 

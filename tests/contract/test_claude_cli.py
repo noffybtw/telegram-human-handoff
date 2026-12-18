@@ -254,3 +254,45 @@ def test_a_real_call_path_through_handle_uses_the_answer_kind(tmp_path, faq):
         "customer_message": "How long does delivery take?"
     }
     assert budget.lines()[0]["kind"] == "answer" and budget.lines()[0]["item"] == "M01"
+
+
+def test_stopped_json_is_scrubbed_like_every_other_stored_record(tmp_path, faq):
+    mail = "@".join(["someone", "shop.example"])
+    uid = "-".join(["deadbeef", "1234", "4abc", "8def", "cafe" * 3])
+    digits = "7" * 12
+    env = json.loads(error_envelope())
+    env.update(result=f"Login expired for {mail} (request {uid}, ref {digits})", uuid=uid)
+    env["total_cost_usd"] = 0.1 / 7  # a long float tail
+    p, _, _ = provider(tmp_path, [json.dumps(env)])
+    out = run_eval([M1], faq, p, tmp_path / "rows.jsonl", tmp_path / "stopped.json")
+    assert out.stopped["reason"] == "ProviderDown"
+    text = (tmp_path / "stopped.json").read_text()
+    assert json.loads(text)["id"] == "M01" and "<email>" in text and "<uuid>" in text
+    assert mail not in text and uid not in text and digits not in text
+    assert not re.search(r"\d{10,}", text)
+
+
+def test_the_stop_detail_is_masked_by_the_scrub_when_stopped_json_is_written(tmp_path, faq):
+    mail = "@".join(["someone", "shop.example"])
+    uid = "-".join(["deadbeef", "1234", "4abc", "8def", "cafe" * 3])
+    digits = "7" * 12
+
+    def down(system, user, kind):
+        raise ProviderDown(f"error envelope for {mail}: request {uid}, ref {digits}")
+
+    out = run_eval(
+        [M1], faq, FakeProvider(down), tmp_path / "rows.jsonl", tmp_path / "stopped.json"
+    )
+    assert digits in out.stopped["detail"]  # in memory the stop keeps its text ...
+    text = (tmp_path / "stopped.json").read_text()  # ... on disk it is scrubbed
+    assert json.loads(text)["detail"] == "error envelope for <email>: request <uuid>, ref <digits>"
+
+
+def test_eval_counts_a_reply_that_parsed_after_a_retry_as_not_a_valid_first_reply(tmp_path, faq):
+    garbage = "this is not a result envelope"
+    p, _, budget = provider(tmp_path, [garbage, success(reply()), success(reply())])
+    out_dir = tmp_path / "report"
+    assert cli.do_eval([M1, M2], faq, p, out_dir, False, budget.path) == 0
+    scores = json.loads((out_dir / "eval.json").read_text())
+    assert [x["kind"] for x in budget.lines()] == ["answer", "retry:answer", "answer"]
+    assert scores["messages"] == 2 and scores["first_replies_valid"] == 1  # M01 needed a retry

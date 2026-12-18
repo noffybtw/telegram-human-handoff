@@ -75,22 +75,36 @@ def test_bad_input_is_one_error_line_and_exit_2(tmp_path, capsys, monkeypatch, a
 
 def test_serve_without_a_token_says_which_variable_and_exits_2(capsys, monkeypatch):
     monkeypatch.delenv(cli.TOKEN_ENV, raising=False)
-    code, _, err = run_cli(["serve", "--operator-chat", "9001"], capsys)
+    code, _, err = run_cli(
+        ["serve", "--operator-chat", "-9001", "--provider", "claude-cli"], capsys
+    )
     assert code == 2 and cli.TOKEN_ENV in err
 
 
 def test_serve_with_a_malformed_token_never_echoes_it(capsys, monkeypatch):
     marker = "not-a-token-" + "x" * 8
     monkeypatch.setenv(cli.TOKEN_ENV, marker)
-    code, out, err = run_cli(["serve", "--operator-chat", "9001"], capsys)
+    code, out, err = run_cli(
+        ["serve", "--operator-chat", "-9001", "--provider", "claude-cli"], capsys
+    )
     assert code == 2 and marker not in out + err and "not a Telegram bot token" in err
 
 
 def test_serve_needs_an_operator_chat_before_it_starts(capsys, monkeypatch):
     monkeypatch.setenv(cli.TOKEN_ENV, ":".join(["42", "fake-token-not-a-real-bot"]))
     monkeypatch.delenv(cli.OPERATOR_ENV, raising=False)
-    code, _, err = run_cli(["serve"], capsys)
+    code, _, err = run_cli(["serve", "--provider", "claude-cli"], capsys)
     assert code == 2 and "operator chat" in err
+
+
+@pytest.mark.parametrize(
+    "args", [["serve"], ["serve", "--provider", "fake"]], ids=["default", "explicit"]
+)
+def test_serve_refuses_the_fake_provider_with_one_line_and_exit_2(capsys, monkeypatch, args):
+    monkeypatch.setenv(cli.TOKEN_ENV, ":".join(["42", "fake-token-not-a-real-bot"]))
+    code, out, err = run_cli([*args, "--operator-chat", "-9001"], capsys)
+    assert code == 2 and "--provider claude-cli" in err and err.count("\n") == 1
+    assert "Traceback" not in err and "serving" not in out
 
 
 def _simulate_in_new_interpreter(out, hashseed):

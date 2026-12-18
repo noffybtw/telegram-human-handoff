@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CAPTURED = Path(__file__).parent / "fixtures" / "captured"
 TELEGRAM = Path(__file__).parent / "fixtures" / "telegram"
 BAD = Path(__file__).parent / "bad_samples"
-RAW = ROOT / "results" / "20261218-offline"
+# the raw files of the fix round; results/20261218-offline holds those of the first code commit
+RAW = ROOT / "results" / "20261218-offline-fix"
 
 
 def load_json(path: Path) -> dict:

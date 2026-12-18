@@ -48,8 +48,11 @@ def _default(value: Any) -> bool:
 
 
 class FakeSession(BaseSession):
-    def __init__(self) -> None:
+    def __init__(self, chat_types: dict[int, str] | None = None) -> None:
+        """`chat_types`: chat id -> the Telegram chat type the fake answers with (default
+        private)."""
         super().__init__()
+        self.chat_types = dict(chat_types or {})
         self.calls: list[dict[str, Any]] = []
         self._message_id = 0
         self.last_id = 0  # id of the newest message the fake created
@@ -74,10 +77,14 @@ class FakeSession(BaseSession):
         else:
             self._message_id += 1
             message_id = self.last_id = self._message_id
+        chat_id = entry.get("chat_id")
+        chat: dict[str, Any] = {"id": chat_id, "type": self.chat_types.get(chat_id, "private")}
+        if chat["type"] != "private":
+            chat["title"] = "Operators"
         msg: dict[str, Any] = {
             "message_id": message_id,
             "date": 0,
-            "chat": {"id": entry.get("chat_id"), "type": "private"},
+            "chat": chat,
             "from": {"id": bot.id, "is_bot": True, "first_name": BOT_NAME},
         }
         if "text" in entry:

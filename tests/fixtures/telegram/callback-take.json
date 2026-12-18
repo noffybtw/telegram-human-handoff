@@ -16,14 +16,14 @@
         "first_name": "Thistledown support"
       },
       "chat": {
-        "id": 9001,
+        "id": -9001,
         "title": "Operators",
         "type": "supergroup"
       },
       "date": 0,
       "text": "card text"
     },
-    "chat_instance": "ci9001",
+    "chat_instance": "ci-9001",
     "data": "h:take:1"
   }
 }

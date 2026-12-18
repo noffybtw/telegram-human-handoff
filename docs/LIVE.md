@@ -28,7 +28,9 @@ the message on stdin as one JSON object `{"customer_message": ...}`, cwd a fresh
 drops every name starting with ANTHROPIC_, AWS_, CLAUDE_CODE_USE_, GOOGLE_, VERTEX_ or CLOUD_ML_ and keeps
 CLAUDE_CODE_OAUTH_TOKEN (without it the CLI falls back to its own stored login, which may have expired). `eval
 --provider claude-cli` refuses to start (exit 4) when ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_BASE_URL,
-CLAUDE_CODE_USE_BEDROCK or CLAUDE_CODE_USE_VERTEX is set.
+CLAUDE_CODE_USE_BEDROCK or CLAUDE_CODE_USE_VERTEX is set. For the integrator's two scripts: a paid key or
+ANTHROPIC_BASE_URL in the inherited environment is dropped by launch.py (the start goes on with the subscription
+token), and refused by run_live.sh (exit 4) when run_live.sh is started directly.
 
 What the model gets: the FAQ entries (id, question, answer) in the system text, and the text of one customer
 message in the user object. No chat id, user id, operator id, name or message id. The system text says what the
@@ -51,7 +53,8 @@ timeout (120 s per start) or unreadable output gets one counted retry first.
   `cost_usd`, `duration_ms`, the requested and the reported model and the CLI result envelope. `session_id` and
   `uuid` are replaced by fixed placeholders and every float is rounded to six decimals before a row is written (a
   test feeds a raw envelope through and checks the files).
-- `eval/eval.json`, `eval/eval.md`: the scores; `eval/stopped.json`: only when the batch stopped.
+- `eval/eval.json`, `eval/eval.md`: the scores; `eval/stopped.json`: only when the batch stopped, written through the
+  same scrub (e-mails, uuid-shaped ids and runs of ten or more digits inside its text are masked).
 - `eval/live-stats.json`: the numbers below. `sha`: the reviewed commit of the first start.
 
 ## How the numbers are computed (`python -m handoff_bot live-stats`, from the stored rows only)
@@ -60,7 +63,8 @@ timeout (120 s per start) or unreadable output gets one counted retry first.
   the label's list.
 - wrong answer sent: the label says handoff and the bot answered, or it answered with an id the label does not list.
 - needless handoff: the label says answer and the bot handed off.
-- first replies valid: rows where the first reply parsed against the strict schema.
+- first replies valid: rows whose message had no `retry:` start in the ledger and whose reply parsed against the
+  strict schema (a reply that parsed only after a counted transport retry is not a valid first reply).
 - model alone, of the messages that needed a person: how many the model's own handoff flag would have let through,
   and how many of those the rules caught.
 - cost per message: the summed `cost_usd` of the result lines of the ledger divided by the number of rows (the

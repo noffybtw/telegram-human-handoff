@@ -172,3 +172,19 @@ def test_the_fake_answers_must_name_the_same_ids_as_the_messages(tmp_path, messa
         load_fake_replies(messages, path)
     replies = load_fake_replies(messages)
     assert len(replies) == 20 and json.loads(replies[messages[0].text])["faq_ids"] == ["F01"]
+
+
+def test_a_reply_that_parsed_only_after_a_retry_is_not_a_valid_first_reply():
+    row = {"expect": "answer", "decision": "answer", "reason": None, "parsed": True,
+           "model_handoff": False, "correct": True, "error": None}  # fmt: skip
+    rows = [dict(row, id="M01"), dict(row, id="M02"), dict(row, id="M03", parsed=False)]
+    ledger = [
+        {"n": 1, "kind": "answer", "item": "M01"},
+        {"n": 2, "kind": "answer", "item": "M02"},
+        {"n": 3, "kind": "retry:answer", "item": "M02"},  # the first start of M02 failed
+        {"done": 3, "duration_ms": 900, "cost_usd": 0.01},
+        {"n": 4, "kind": "answer", "item": "M03"},
+    ]
+    assert scores(rows)["first_replies_valid"] == 2  # no ledger (the fake): parsed rows
+    assert scores(rows, ledger)["first_replies_valid"] == 1
+    assert live_stats(rows, ledger)["first_replies_valid"] == 1

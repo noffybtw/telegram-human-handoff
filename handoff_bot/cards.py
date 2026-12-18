@@ -3,6 +3,8 @@
 The card names the case number, the reason code and the customer's first message (cut at
 CARD_TEXT_CHARS). It never shows the customer's chat id or name: the bot keeps the link from the
 card to the chat in SQLite. Button data is `h:<action>:<case id>`; anything else is ignored.
+A customer message forwarded into the case thread is never cut: it is split into as many lines
+as the Telegram limit needs, each one marked with its part number.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import re
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 CARD_TEXT_CHARS = 500
+TELEGRAM_LIMIT = 4096  # sendMessage text, counted in UTF-16 code units
 REASON_TEXT = {
     "wants_human": "the customer asks for a person",
     "sensitive_topic": "a sensitive topic (legal, money, account security, personal data, safety)",
@@ -60,4 +63,37 @@ def card_text(case_id: int, reason: str, first_message: str) -> str:
 
 
 def thread_line(case_id: int, text: str) -> str:
-    return f"Case {case_id}: {text[:CARD_TEXT_CHARS]}"
+    """A short line of the case thread (a note of the bot, or a customer text that fits)."""
+    return f"Case {case_id}: {text}"
+
+
+def _units(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
+def _split(text: str, size: int) -> list[str]:
+    """Pieces of at most `size` UTF-16 code units, in order, nothing dropped."""
+    parts, start, used = [], 0, 0
+    for i, ch in enumerate(text):
+        width = 2 if ord(ch) > 0xFFFF else 1
+        if used + width > size:
+            parts.append(text[start:i])
+            start, used = i, 0
+        used += width
+    parts.append(text[start:])
+    return parts
+
+
+def thread_lines(case_id: int, text: str) -> list[str]:
+    """The whole customer text as lines of the case thread, each within the Telegram limit."""
+    line = thread_line(case_id, text)
+    if _units(line) <= TELEGRAM_LIMIT:
+        return [line]
+    n = 2
+    while True:
+        prefix = f"Case {case_id} ({n}/{n}): "
+        parts = _split(text, TELEGRAM_LIMIT - _units(prefix))
+        if len(parts) <= n:
+            n = len(parts)
+            return [f"Case {case_id} ({i}/{n}): {part}" for i, part in enumerate(parts, 1)]
+        n = len(parts)

@@ -67,3 +67,17 @@ def test_the_bad_samples_readme_names_tests_that_exist():
     text = (ROOT / "tests" / "bad_samples" / "README.md").read_text()
     for path, name in re.findall(r"(tests/[\w/]+\.py)::(\w+)", text):
         assert f"def {name}(" in (ROOT / path).read_text(), name
+
+
+def test_the_limits_say_what_the_rules_do_not_check_and_what_a_refused_card_does():
+    limits = README.split("## Failure modes and limits", 1)[1].split("## Run it", 1)[0]
+    limits = " ".join(limits.split()).lower()
+    assert "the answer text is not checked against the cited faq entries" in limits
+    assert "refuses the operator card" in limits and "closes that case at once" in limits
+    assert "write again in a few minutes" in limits
+
+
+def test_the_live_doc_defines_first_replies_valid_by_the_retry_starts_of_the_ledger():
+    text = " ".join((ROOT / "docs" / "LIVE.md").read_text().split())
+    assert "rows whose message had no `retry:` start in the ledger and whose reply parsed" in text
+    assert "dropped by launch.py" in text and "refused by run_live.sh" in text

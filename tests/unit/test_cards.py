@@ -58,3 +58,21 @@ def test_every_reason_the_rules_can_give_has_a_card_text():
     from handoff_bot.rules import ORDER
 
     assert set(ORDER) <= set(cards.REASON_TEXT)
+
+
+def test_a_thread_line_is_never_cut_and_each_part_fits_one_telegram_message():
+    assert cards.thread_lines(3, "short") == ["Case 3: short"]
+    text = "x" * (cards.TELEGRAM_LIMIT - len("Case 3: "))
+    assert cards.thread_lines(3, text) == ["Case 3: " + text]  # exactly the limit: one line
+    lines = cards.thread_lines(3, text + "y")
+    assert [line[: len("Case 3 (1/2): ")] for line in lines] == ["Case 3 (1/2): ", "Case 3 (2/2): "]
+    assert "".join(line[len("Case 3 (1/2): ") :] for line in lines) == text + "y"
+
+
+def test_the_split_counts_utf16_units_as_telegram_does():
+    text = "\U0001f600" * 3000  # two UTF-16 code units each: 6000 units
+    lines = cards.thread_lines(12, text)
+    assert len(lines) == 2
+    for line in lines:
+        assert len(line.encode("utf-16-le")) // 2 <= cards.TELEGRAM_LIMIT
+    assert "".join(line.split(": ", 1)[1] for line in lines) == text

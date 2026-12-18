@@ -27,7 +27,7 @@ from .providers import FakeProvider, Provider, ScriptedModel
 from .states import Case, Store
 from .updates import bot_message, callback_update, text_update
 
-OPERATOR_CHAT = 9001
+OPERATOR_CHAT = -9001  # a supergroup: Telegram gives groups negative ids
 OPERATOR_MESSAGE_BASE = (
     5000  # operator chat message ids that are not the bot's own (fake ids are small)
 )
@@ -64,7 +64,7 @@ class Harness:
         self.workdir = Path(workdir)
         self.clock = SimClock()
         self.store = Store(self.workdir / "handoff.db", now=self.clock.iso)
-        self.session = FakeSession()
+        self.session = FakeSession({operator_chat_id: "supergroup"})
         self.bot = Bot(fake_token(), session=self.session)
         self.operator_chat_id = operator_chat_id
         self.services = Services(provider, faq or load_faq(), self.store, operator_chat_id)

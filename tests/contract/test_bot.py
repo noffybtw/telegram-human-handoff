@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import threading
 
+import pytest
+
 from handoff_bot import bot as botmod
+from handoff_bot import cards
 from handoff_bot.providers import FakeProvider, ProviderDown, ScriptedModel
 from handoff_bot.simulate import OPERATOR_CHAT
 from tests.helpers import reply, run
@@ -237,3 +241,98 @@ def test_the_model_never_sees_a_chat_id_or_an_operator(make_harness):
     for secret in (str(CUSTOMER), str(OPERATOR_CHAT), "7001"):
         assert secret not in system and secret not in user
     assert ScriptedModel  # (the scripted fake is the one that answered)
+
+
+# --- Telegram refuses the card ------------------------------------------------------------
+def refuse_operator_messages(h, make_error):
+    """The fake session raises `make_error(method)` on every sendMessage to the operator chat."""
+    from aiogram.methods import SendMessage
+
+    answer = h.session.make_request
+
+    async def refusing(bot, method, timeout=None):
+        if isinstance(method, SendMessage) and method.chat_id == OPERATOR_CHAT:
+            raise make_error(method)
+        return await answer(bot, method, timeout)
+
+    h.session.make_request = refusing
+
+
+def retry_after(method):
+    from aiogram.exceptions import TelegramRetryAfter
+
+    return TelegramRetryAfter(
+        method=method, message="Too Many Requests: retry after 3", retry_after=3
+    )
+
+
+def bad_request(method):
+    from aiogram.exceptions import TelegramBadRequest
+
+    return TelegramBadRequest(method=method, message="Bad Request: chat not found")
+
+
+@pytest.mark.parametrize(
+    "make_error, name",
+    [(retry_after, "TelegramRetryAfter"), (bad_request, "TelegramBadRequest")],
+    ids=["retry-after", "bad-request"],
+)
+def test_a_card_telegram_refuses_closes_the_case_and_the_customer_is_asked_to_write_again(
+    make_harness, make_error, name
+):
+    h = make_harness(REPLIES)
+    refuse_operator_messages(h, make_error)
+    run(h.customer(CUSTOMER, NO_FAQ_Q))  # no exception reaches the dispatcher
+    assert h.store.state(CUSTOMER) == "bot" and h.store.current_case(CUSTOMER) is None
+    (case,) = h.store.cases()
+    assert (case.status, case.operator_id, case.card_message_id) == ("closed", None, None)
+    assert case.note == f"card not posted: {name}"  # closed by the bot (SYSTEM), and why
+    assert texts(h, CUSTOMER) == [botmod.NO_PERSON]
+    # nothing is stuck: the next message is answered by the model again
+    run(h.customer(CUSTOMER, FAQ_Q))
+    assert texts(h, CUSTOMER)[-1].startswith("Standard delivery")
+    assert len(h.services.provider.calls) == 2 and h.store.state(CUSTOMER) == "bot"
+
+
+# --- the whole customer text reaches the operator -------------------------------------------
+PART = re.compile(r"Case 1(?: \((\d+)/(\d+)\))?: ")
+
+
+@pytest.mark.parametrize("size, parts", [(1012, 1), (9000, 3)])
+def test_a_long_customer_message_reaches_the_operator_whole_and_in_order(make_harness, size, parts):
+    h = make_harness(REPLIES)
+    case = run(open_and_take(h))
+    before = len(h.session.sent("sendMessage", OPERATOR_CHAT))
+    text = "".join(chr(ord("a") + i % 26) for i in range(size - 3)) + "END"
+    run(h.customer(CUSTOMER, text))
+    lines = h.session.sent("sendMessage", OPERATOR_CHAT)[before:]
+    assert len(lines) == parts
+    got = ""
+    for i, line in enumerate(lines, 1):
+        m = PART.match(line["text"])
+        assert m and (parts == 1 or m.groups() == (str(i), str(parts)))
+        assert len(line["text"]) <= cards.TELEGRAM_LIMIT
+        assert line["reply_parameters"] == {"message_id": case.card_message_id}
+        got += line["text"][m.end() :]
+    assert got == text  # complete, in order, nothing cut
+    # every part is a message of the case thread: a reply to the last one reaches the customer
+    run(h.operator_says(OP1, h.session.last_id, "Got all of it."))
+    assert texts(h, CUSTOMER)[-1] == "Got all of it."
+
+
+def test_an_operators_reply_to_a_forwarded_customer_line_reaches_the_customer(make_harness):
+    h = make_harness(REPLIES)
+    case = run(open_and_take(h))
+    run(h.customer(CUSTOMER, "The parcel number is on the box"))
+    line_id = h.session.last_id  # the forwarded line, not the card
+    assert line_id != case.card_message_id
+    run(h.operator_says(OP1, line_id, "Thanks, I can see it now."))
+    assert texts(h, CUSTOMER)[-1] == "Thanks, I can see it now."
+
+
+def test_a_provider_bug_hands_the_message_to_a_person_instead_of_dropping_it(make_harness):
+    h = make_harness(REPLIES)  # the scripted fake raises UnscriptedCall on any other message
+    run(h.customer(CUSTOMER, "Do you sell blue mugs?"))
+    assert texts(h, CUSTOMER) == [botmod.HOLDING]
+    assert h.store.current_case(CUSTOMER).reason == "llm_unavailable"
+    assert h.services.handled[-1].problems == ["call failed: UnscriptedCall"]
