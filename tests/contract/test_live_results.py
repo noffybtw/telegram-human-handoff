@@ -177,9 +177,8 @@ def test_every_live_number_in_results_readme_and_live_md_equals_the_committed_fi
     assert sum(int(want[k][0]) for k in ("R17", "R18", "R19")) == len(handoffs) == 10
     text = (ROOT / "docs" / "RESULTS.md").read_text(encoding="utf-8")
     table, problems = check_results.parse_results(text)
-    assert not problems and list(table)[-12:] == list(
-        want
-    )  # new ids after the last old row, in order
+    # new ids after the last old row, in order; R24 is the test count of the import commit
+    assert not problems and list(table)[-13:] == [*want, "R24"]
     for rid, (value, unit) in want.items():
         row = table[rid]
         assert (row["Value"], row["Unit"]) == (value, unit), rid
@@ -192,6 +191,13 @@ def test_every_live_number_in_results_readme_and_live_md_equals_the_committed_fi
     assert (
         table["R1"]["Commit"] == "bc8d14f" and table["R11"]["Commit"] == "bc8d14f"
     )  # old rows untouched
+    count = table["R24"]
+    raw = (ROOT / "results" / "20261218-live-tests" / "pytest.txt").read_text(encoding="utf-8")
+    passed = re.fullmatch(r"(?s).*?\n(\d+) passed in [\d.]+s\n?", raw)
+    assert passed and "skipped" not in raw and "failed" not in raw
+    assert (count["Value"], count["Unit"]) == (passed.group(1), "tests")
+    assert (count["Environment"], count["Commit"]) == ("E1", "f9c7fba")
+    assert count["Raw"] == "results/20261218-live-tests/pytest.txt"
     assert f"Cap for this repo: {CAP} calls" in text and "Used: 20 of 25" in text
     assert "not run yet" not in text and "no live run exists yet" not in text
     assert (
@@ -203,10 +209,15 @@ def test_every_live_number_in_results_readme_and_live_md_equals_the_committed_fi
     for rid, (value, _) in want.items():
         assert f"{value} [{rid}]" in one, rid
     for shown, rid in re.findall(r"(\S+) \[(R\d+)\]", readme):  # every mention, not just one
-        if int(rid[1:]) >= 12:
+        if 12 <= int(rid[1:]) < 24:
             assert shown == want[rid][0], (shown, rid)
     live_markers = {f"R{n}" for n in range(12, 24)}
-    assert {m for m in re.findall(r"\[(R\d+)\]", readme) if int(m[1:]) >= 12} == live_markers
+    marked = {m for m in re.findall(r"\[(R\d+)\]", readme) if int(m[1:]) >= 12}
+    assert marked == live_markers | {"R24"}
+    assert (
+        f"{passed.group(1)} [R24] on a fresh clone of the commit that imported the live run" in one
+    )
+    assert "271 [R1] tests passed on a fresh clone of the code commit" in one
     assert "not run yet" not in readme and "No live model run exists yet" not in readme
     assert "API-equivalent cost reported by the Claude Code CLI" in one and "not money paid" in one
     # docs/LIVE.md: the table of "What happened" names each value next to its row
