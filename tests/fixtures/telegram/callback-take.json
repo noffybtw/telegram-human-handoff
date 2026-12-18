@@ -1,0 +1,29 @@
+{
+  "update_id": 13,
+  "callback_query": {
+    "id": "cb13",
+    "from": {
+      "id": 7001,
+      "is_bot": false,
+      "first_name": "Operator",
+      "language_code": "en"
+    },
+    "message": {
+      "message_id": 11,
+      "from": {
+        "id": 42,
+        "is_bot": true,
+        "first_name": "Thistledown support"
+      },
+      "chat": {
+        "id": 9001,
+        "title": "Operators",
+        "type": "supergroup"
+      },
+      "date": 0,
+      "text": "card text"
+    },
+    "chat_instance": "ci9001",
+    "data": "h:take:1"
+  }
+}

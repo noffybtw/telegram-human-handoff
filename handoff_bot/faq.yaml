@@ -1,0 +1,47 @@
+# The FAQ of an invented online shop ("Thistledown Goods"). Every fact here is made up for this repo.
+# There is deliberately no entry about returns or refunds: a question about them has no grounding.
+- id: F01
+  question: How long does delivery take?
+  answer: Standard delivery takes 3 to 5 working days inside the country and 5 to 8 working days to other EU countries. Express delivery takes 1 to 2 working days inside the country.
+- id: F02
+  question: How much does delivery cost?
+  answer: Standard delivery costs 4.90 EUR, express delivery costs 9.90 EUR. Delivery is free for orders of 50 EUR or more.
+- id: F03
+  question: Which countries do you ship to?
+  answer: We ship to every EU country. We do not ship outside the EU.
+- id: F04
+  question: How can I track my order?
+  answer: When your parcel is handed to the carrier we send an e-mail with a tracking link. The same link is on the order page in your account.
+- id: F05
+  question: Can I change the delivery address after ordering?
+  answer: Yes, as long as the order is not packed yet. Open the order page in your account and press Edit address. The button disappears when the order is packed.
+- id: F06
+  question: Can I cancel my order?
+  answer: You can cancel from the order page in your account while the order has the status Received or Packing. After it has the status Shipped it cannot be cancelled there.
+- id: F07
+  question: Which payment methods do you accept?
+  answer: We accept payment cards, bank transfer and gift cards. A bank transfer order is packed after the money arrives.
+- id: F08
+  question: Do you have a physical store?
+  answer: No, Thistledown Goods is online only. We do not have a showroom or a pickup desk.
+- id: F09
+  question: When is customer support available?
+  answer: Support answers from Monday to Friday, 9:00 to 17:00 Central European Time. We reply within one working day.
+- id: F10
+  question: How do I reset my password?
+  answer: Press Forgot password on the login page and enter your e-mail. We send a reset link that works for 60 minutes.
+- id: F11
+  question: How do I get an invoice for my order?
+  answer: Open the order in your account and press Download invoice. The invoice is a PDF and is available as soon as the order is shipped.
+- id: F12
+  question: Do you sell gift cards?
+  answer: Yes, digital gift cards of 25, 50 and 100 EUR. They are sent by e-mail within one hour and are valid for 12 months.
+- id: F13
+  question: How do I use a discount code?
+  answer: Type the code in the Discount code field in the cart, before payment, and press Apply. One code can be used per order.
+- id: F14
+  question: How do I subscribe or unsubscribe from the newsletter?
+  answer: Use the form in the page footer to subscribe. Every newsletter has an Unsubscribe link at the bottom.
+- id: F15
+  question: Where do I find the size guide?
+  answer: Every clothing product page has a Size guide link under the size selector. It lists measurements in centimetres.

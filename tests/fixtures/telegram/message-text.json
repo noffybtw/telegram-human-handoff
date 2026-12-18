@@ -1,0 +1,19 @@
+{
+  "update_id": 11,
+  "message": {
+    "message_id": 11,
+    "from": {
+      "id": 4101,
+      "is_bot": false,
+      "first_name": "Customer",
+      "language_code": "en"
+    },
+    "chat": {
+      "id": 4101,
+      "type": "private",
+      "first_name": "Customer"
+    },
+    "date": 86400,
+    "text": "How long does delivery take?"
+  }
+}

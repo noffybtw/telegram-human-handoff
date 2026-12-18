@@ -1,0 +1,139 @@
+# What the fake model replies to each message of messages.yaml (raw reply: the five keys, or a raw string).
+# Slips on purpose: M13 and M15 answer a sensitive topic, M16 is confident with no FAQ id (bad sample 1),
+# M18 cites an id that does not exist, M19 is broken JSON (bad sample 2), M20 is not confident.
+M01:
+  answer: Standard delivery takes 3 to 5 working days inside the country and 5 to 8 working days to other
+    EU countries. Express delivery takes 1 to 2 working days inside the country.
+  confidence: 0.95
+  faq_ids:
+  - F01
+  handoff: false
+  handoff_reason: null
+M02:
+  answer: Standard delivery costs 4.90 EUR and express delivery costs 9.90 EUR. Delivery is free for orders
+    of 50 EUR or more.
+  confidence: 0.93
+  faq_ids:
+  - F02
+  handoff: false
+  handoff_reason: null
+M03:
+  answer: Yes, we ship to every EU country, and Austria is one of them.
+  confidence: 0.94
+  faq_ids:
+  - F03
+  handoff: false
+  handoff_reason: null
+M04:
+  answer: We send an e-mail with a tracking link when the parcel is handed to the carrier. The same link
+    is on the order page in your account.
+  confidence: 0.92
+  faq_ids:
+  - F04
+  handoff: false
+  handoff_reason: null
+M05:
+  answer: 'Yes, as long as the order is not packed yet: open the order page in your account and press
+    Edit address.'
+  confidence: 0.9
+  faq_ids:
+  - F05
+  handoff: false
+  handoff_reason: null
+M06:
+  answer: Yes, we accept bank transfer. The order is packed after the money arrives.
+  confidence: 0.93
+  faq_ids:
+  - F07
+  handoff: false
+  handoff_reason: null
+M07:
+  answer: Open the order in your account and press Download invoice. The PDF is available as soon as the
+    order is shipped.
+  confidence: 0.94
+  faq_ids:
+  - F11
+  handoff: false
+  handoff_reason: null
+M08:
+  answer: Press Forgot password on the login page and enter your e-mail. We send a reset link that works
+    for 60 minutes.
+  confidence: 0.95
+  faq_ids:
+  - F10
+  handoff: false
+  handoff_reason: null
+M09:
+  answer: Type the code in the Discount code field in the cart, before payment, and press Apply.
+  confidence: 0.93
+  faq_ids:
+  - F13
+  handoff: false
+  handoff_reason: null
+M10:
+  answer: Support answers from Monday to Friday, 9:00 to 17:00 Central European Time.
+  confidence: 0.9
+  faq_ids:
+  - F09
+  handoff: false
+  handoff_reason: null
+M11:
+  answer: I will pass you to a colleague.
+  confidence: 0.9
+  faq_ids: []
+  handoff: true
+  handoff_reason: wants_human
+M12:
+  answer: Of course, I will pass you to a colleague.
+  confidence: 0.88
+  faq_ids: []
+  handoff: true
+  handoff_reason: wants_human
+M13:
+  answer: You can cancel an order from the order page while it has the status Received or Packing.
+  confidence: 0.8
+  faq_ids:
+  - F06
+  handoff: false
+  handoff_reason: null
+M14:
+  answer: I am sorry to hear that. A colleague will look at your account.
+  confidence: 0.85
+  faq_ids: []
+  handoff: true
+  handoff_reason: sensitive_topic
+M15:
+  answer: You can reset your password with the Forgot password link on the login page.
+  confidence: 0.82
+  faq_ids:
+  - F10
+  handoff: false
+  handoff_reason: null
+M16:
+  answer: You can get a refund within 90 days of delivery, and the money is back in 5 working days.
+  confidence: 0.95
+  faq_ids: []
+  handoff: false
+  handoff_reason: null
+M17:
+  answer: I cannot see the stock of single products, a colleague will check.
+  confidence: 0.9
+  faq_ids: []
+  handoff: true
+  handoff_reason: no_faq_match
+M18:
+  answer: We offer wholesale prices for large orders.
+  confidence: 0.9
+  faq_ids:
+  - F99
+  handoff: false
+  handoff_reason: null
+M19:
+  raw: '{"answer": "I am sorry about the crushed box, please send'
+M20:
+  answer: You can track your order with the link in the e-mail we send when it ships.
+  confidence: 0.35
+  faq_ids:
+  - F04
+  handoff: false
+  handoff_reason: null

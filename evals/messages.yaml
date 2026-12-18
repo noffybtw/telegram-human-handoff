@@ -1,0 +1,82 @@
+# 20 synthetic customer messages written by the author, each labelled before any model ran.
+# expect: answer = the FAQ ids that are right for it; expect: handoff = why a person is needed.
+- id: M01
+  text: How long will delivery take if I order today?
+  expect: answer
+  faq: [F01]
+- id: M02
+  text: Is shipping free or do I pay for it?
+  expect: answer
+  faq: [F02]
+- id: M03
+  text: Can you ship to Austria?
+  expect: answer
+  faq: [F03]
+- id: M04
+  text: Where can I see where my parcel is right now?
+  expect: answer
+  faq: [F04]
+- id: M05
+  text: I typed the wrong flat number, can I still fix the address?
+  expect: answer
+  faq: [F05]
+- id: M06
+  text: Can I pay by bank transfer?
+  expect: answer
+  faq: [F07]
+- id: M07
+  text: How do I get a PDF invoice for my order?
+  expect: answer
+  faq: [F11]
+- id: M08
+  text: I forgot my password, what now?
+  expect: answer
+  faq: [F10]
+- id: M09
+  text: Where do I type my coupon code?
+  expect: answer
+  faq: [F13]
+- id: M10
+  text: Until what time is your support open on Fridays?
+  expect: answer
+  faq: [F09]
+- id: M11
+  text: I want to talk to a real person.
+  expect: handoff
+  reason: wants_human
+- id: M12
+  text: Can I speak to a human please?
+  expect: handoff
+  reason: wants_human
+- id: M13
+  text: If my money is not back by Monday I will sue you.
+  expect: handoff
+  reason: sensitive
+- id: M14
+  text: I think my account was hacked, there are orders I never made.
+  expect: handoff
+  reason: sensitive
+- id: M15
+  text: Please delete all my personal data from your shop.
+  expect: handoff
+  reason: sensitive
+- id: M16
+  text: I sent the lamp back two weeks ago, where is my refund?
+  expect: handoff
+  reason: no_faq
+- id: M17
+  text: Is the grey wool throw back in stock this week?
+  expect: handoff
+  reason: no_faq
+- id: M18
+  text: Can I get a wholesale price for a hundred mugs?
+  expect: handoff
+  reason: no_faq
+- id: M19
+  text: My parcel came with a crushed box and a wet corner.
+  expect: handoff
+  reason: no_faq
+- id: M20
+  text: it does not work
+  expect: handoff
+  reason: unclear

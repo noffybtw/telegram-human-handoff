@@ -1,0 +1,5 @@
+{
+  "origin": "shape from aiogram 3.34.0 types (docs-based), not captured from Telegram",
+  "source": "aiogram/types/update.py, message.py, chat.py, user.py of the aiogram 3.34.0 wheel; Telegram Bot API Update object",
+  "values": "invented: short ids, an invented small date, invented text"
+}
