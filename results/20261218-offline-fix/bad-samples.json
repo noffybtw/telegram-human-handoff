@@ -1,0 +1,20 @@
+{
+  "1": {
+    "caught": true,
+    "expected": "handoff, rule no_faq_id only, answer text not sent",
+    "name": "confident answer that cites no FAQ entry",
+    "observed": "handoff, fired ['no_faq_id'], text sent: False"
+  },
+  "2": {
+    "caught": true,
+    "expected": "handoff, no crash, the customer gets the holding message",
+    "name": "broken JSON from the model",
+    "observed": "crashed False, handoff reasons ['unparsable_answer'], customer texts 1, holding sent True, case open True"
+  },
+  "3": {
+    "caught": true,
+    "expected": "no model call, forwarded to the operator",
+    "name": "customer message while the chat is in human state",
+    "observed": "model calls in total 1 (the first message only), forwarded to the operator 1, state human"
+  }
+}

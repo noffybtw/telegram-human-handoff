@@ -1,0 +1,21 @@
+{
+  "correct_decisions": 20,
+  "first_replies_valid": 19,
+  "handoff_reasons": {
+    "low_confidence": 1,
+    "model_handoff": 1,
+    "no_faq_id": 1,
+    "sensitive_topic": 3,
+    "unknown_faq_id": 1,
+    "unparsable_answer": 1,
+    "wants_human": 2
+  },
+  "handoffs": 10,
+  "label_answer": 10,
+  "label_handoff": 10,
+  "messages": 20,
+  "model_alone_would_send_wrongly": 5,
+  "needless_handoff": 0,
+  "rules_caught_of_those": 5,
+  "wrong_answer_sent": 0
+}
