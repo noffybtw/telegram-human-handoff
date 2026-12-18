@@ -1,0 +1,8 @@
+.....                                                                    [100%]
+=========================== short test summary info ============================
+PASSED tests/unit/test_bad_samples.py::test_bad_sample_1_confidence_095_with_no_faq_id_is_handed_off
+PASSED tests/unit/test_bad_samples.py::test_bad_sample_1_through_the_bot_the_customer_never_sees_the_refund_promise
+PASSED tests/unit/test_bad_samples.py::test_bad_sample_2_broken_json_hands_off_without_a_crash_and_with_the_holding_message
+PASSED tests/unit/test_bad_samples.py::test_bad_sample_3_a_message_in_human_state_makes_no_model_call_and_is_forwarded
+PASSED tests/unit/test_bad_samples.py::test_the_bad_sample_command_catches_all_three
+5 passed in 4.80s

@@ -3,6 +3,17 @@ Every number in README.md comes from a row below. Raw output of each run is in r
 
 | ID | Metric | Value | Unit | Command | Date (UTC) | Environment | Commit | Raw |
 |----|--------|-------|------|---------|------------|-------------|--------|-----|
+| R1 | tests passed on a fresh clone of the code commit (one skipped: the pin of these raw files, which come with the results commit) | 216 | tests | `pytest -p no:cacheprovider` | 2026-12-18 | E1 | d69326f | results/20261218-offline/pytest.txt |
+| R2 | bad-sample tests passed | 5/5 | tests | `pytest -p no:cacheprovider -rp tests/unit/test_bad_samples.py` | 2026-12-18 | E1 | d69326f | results/20261218-offline/bad-samples-pytest.txt |
+| R3 | bad samples caught by the command (confident answer with no FAQ id, broken JSON, message in human state) | 3/3 | samples | `python -m handoff_bot bad-samples` | 2026-12-18 | E1 | d69326f | results/20261218-offline/bad-samples.json |
+| R4 | fake-provider eval: correct handoff decisions (scripted replies, so this checks the rules and the plumbing, not a model) | 20/20 | messages | `python -m handoff_bot eval` | 2026-12-18 | E1 | d69326f | results/20261218-offline/eval.json |
+| R5 | fake-provider eval: wrong answer sent | 0 | messages | `python -m handoff_bot eval` | 2026-12-18 | E1 | d69326f | results/20261218-offline/eval.json |
+| R6 | fake-provider eval: needless handoff | 0 | messages | `python -m handoff_bot eval` | 2026-12-18 | E1 | d69326f | results/20261218-offline/eval.json |
+| R7 | fake-provider eval: first replies that parsed (one scripted reply is broken JSON) | 19/20 | replies | `python -m handoff_bot eval` | 2026-12-18 | E1 | d69326f | results/20261218-offline/eval.json |
+| R8 | fake-provider eval: answers the model's own handoff flag alone would have sent where the label says a person is needed | 5 | messages | `python -m handoff_bot eval` | 2026-12-18 | E1 | d69326f | results/20261218-offline/eval.json |
+| R9 | fake-provider eval: of those, handed off by the rules | 5/5 | messages | `python -m handoff_bot eval` | 2026-12-18 | E1 | d69326f | results/20261218-offline/eval.json |
+| R10 | simulated day (fourteen steps): model calls in total | 5 | calls | `python -m handoff_bot simulate` | 2026-12-18 | E1 | d69326f | results/20261218-offline/simulate.jsonl |
+| R11 | simulated day: model calls while the chat was in waiting or human state | 0 | calls | `python -m handoff_bot simulate` | 2026-12-18 | E1 | d69326f | results/20261218-offline/simulate.jsonl |
 
 ## Environments
 E1: Linux x86_64, 6 vCPU, 11 GB RAM, Python 3.12.3, no claude CLI call (fake provider and fake Telegram session only), dependency versions as in requirements.lock (pip freeze of the tested venv)
@@ -10,3 +21,5 @@ E1: Linux x86_64, 6 vCPU, 11 GB RAM, Python 3.12.3, no claude CLI call (fake pro
 ## Live-call budget
 Cap for this repo: 25 calls (20 answer calls + up to 5 retries; no repair calls). Used: 0 (live numbers: part two, not run yet; docs/LIVE.md). Provider: `claude -p --model claude-sonnet-5-5 --output-format json`, subscription.
 Calls that failed or were retried count toward the cap.
+
+R1 to R11 come from one fenced run on a fresh `--no-local` clone of the code commit; the raw files are copied unchanged from that run and a test regenerates eval.json, eval.md, bad-samples.json, bad-samples.md, transcript.md and simulate.jsonl and compares them byte for byte. The rows are written by a script from the raw files, not typed. R4 to R9 are the eval with the fake provider: the replies are scripted in evals/fake-answers.yaml and include the slips the rules must catch, so a score of twenty of twenty says the rules and the plumbing do what they are written to do; it says nothing about any real model, and no live run exists yet. R8 and R9 count, among the ten messages labelled handoff, the ones where the scripted model did not set its own handoff flag and the reply parsed.
