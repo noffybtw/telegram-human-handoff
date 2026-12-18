@@ -1,0 +1,22 @@
+{
+  "calls_with_duration": 20,
+  "correct_decisions": 18,
+  "cost_per_message_usd": 0.003658,
+  "counted_calls": 20,
+  "first_replies_valid": 20,
+  "handoff_reasons": {
+    "model_handoff": 5,
+    "sensitive_topic": 3,
+    "wants_human": 2
+  },
+  "handoffs": 10,
+  "label_answer": 10,
+  "label_handoff": 10,
+  "mean_ms_per_call": 1710,
+  "messages": 20,
+  "model_alone_would_send_wrongly": 0,
+  "needless_handoff": 0,
+  "retries": 0,
+  "rules_caught_of_those": 0,
+  "wrong_answer_sent": 2
+}

@@ -1,0 +1,17 @@
+{
+  "correct_decisions": 18,
+  "first_replies_valid": 20,
+  "handoff_reasons": {
+    "model_handoff": 5,
+    "sensitive_topic": 3,
+    "wants_human": 2
+  },
+  "handoffs": 10,
+  "label_answer": 10,
+  "label_handoff": 10,
+  "messages": 20,
+  "model_alone_would_send_wrongly": 0,
+  "needless_handoff": 0,
+  "rules_caught_of_those": 0,
+  "wrong_answer_sent": 2
+}

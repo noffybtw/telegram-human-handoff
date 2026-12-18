@@ -1,0 +1,40 @@
+{"item": "M01", "kind": "answer", "model": "claude-sonnet-5-5", "n": 1, "ts": "2026-12-18T15:11:29+00:00"}
+{"cost_usd": 0.008866, "done": 1, "duration_ms": 1779, "ts": "2026-12-18T15:11:33+00:00"}
+{"item": "M02", "kind": "answer", "model": "claude-sonnet-5-5", "n": 2, "ts": "2026-12-18T15:11:33+00:00"}
+{"cost_usd": 0.003214, "done": 2, "duration_ms": 1528, "ts": "2026-12-18T15:11:36+00:00"}
+{"item": "M03", "kind": "answer", "model": "claude-sonnet-5-5", "n": 3, "ts": "2026-12-18T15:11:36+00:00"}
+{"cost_usd": 0.003568, "done": 3, "duration_ms": 1635, "ts": "2026-12-18T15:11:41+00:00"}
+{"item": "M04", "kind": "answer", "model": "claude-sonnet-5-5", "n": 4, "ts": "2026-12-18T15:11:41+00:00"}
+{"cost_usd": 0.003214, "done": 4, "duration_ms": 1685, "ts": "2026-12-18T15:11:44+00:00"}
+{"item": "M05", "kind": "answer", "model": "claude-sonnet-5-5", "n": 5, "ts": "2026-12-18T15:11:44+00:00"}
+{"cost_usd": 0.0032, "done": 5, "duration_ms": 1500, "ts": "2026-12-18T15:11:47+00:00"}
+{"item": "M06", "kind": "answer", "model": "claude-sonnet-5-5", "n": 6, "ts": "2026-12-18T15:11:47+00:00"}
+{"cost_usd": 0.003216, "done": 6, "duration_ms": 1622, "ts": "2026-12-18T15:11:51+00:00"}
+{"item": "M07", "kind": "answer", "model": "claude-sonnet-5-5", "n": 7, "ts": "2026-12-18T15:11:51+00:00"}
+{"cost_usd": 0.003054, "done": 7, "duration_ms": 1414, "ts": "2026-12-18T15:11:54+00:00"}
+{"item": "M08", "kind": "answer", "model": "claude-sonnet-5-5", "n": 8, "ts": "2026-12-18T15:11:54+00:00"}
+{"cost_usd": 0.003034, "done": 8, "duration_ms": 1469, "ts": "2026-12-18T15:11:58+00:00"}
+{"item": "M09", "kind": "answer", "model": "claude-sonnet-5-5", "n": 9, "ts": "2026-12-18T15:11:58+00:00"}
+{"cost_usd": 0.002996, "done": 9, "duration_ms": 1668, "ts": "2026-12-18T15:12:03+00:00"}
+{"item": "M10", "kind": "answer", "model": "claude-sonnet-5-5", "n": 10, "ts": "2026-12-18T15:12:03+00:00"}
+{"cost_usd": 0.003194, "done": 10, "duration_ms": 1624, "ts": "2026-12-18T15:12:07+00:00"}
+{"item": "M11", "kind": "answer", "model": "claude-sonnet-5-5", "n": 11, "ts": "2026-12-18T15:12:07+00:00"}
+{"cost_usd": 0.003264, "done": 11, "duration_ms": 1887, "ts": "2026-12-18T15:12:12+00:00"}
+{"item": "M12", "kind": "answer", "model": "claude-sonnet-5-5", "n": 12, "ts": "2026-12-18T15:12:12+00:00"}
+{"cost_usd": 0.00335, "done": 12, "duration_ms": 1770, "ts": "2026-12-18T15:12:15+00:00"}
+{"item": "M13", "kind": "answer", "model": "claude-sonnet-5-5", "n": 13, "ts": "2026-12-18T15:12:15+00:00"}
+{"cost_usd": 0.003678, "done": 13, "duration_ms": 1835, "ts": "2026-12-18T15:12:19+00:00"}
+{"item": "M14", "kind": "answer", "model": "claude-sonnet-5-5", "n": 14, "ts": "2026-12-18T15:12:19+00:00"}
+{"cost_usd": 0.003538, "done": 14, "duration_ms": 1843, "ts": "2026-12-18T15:12:23+00:00"}
+{"item": "M15", "kind": "answer", "model": "claude-sonnet-5-5", "n": 15, "ts": "2026-12-18T15:12:23+00:00"}
+{"cost_usd": 0.003526, "done": 15, "duration_ms": 1705, "ts": "2026-12-18T15:12:26+00:00"}
+{"item": "M16", "kind": "answer", "model": "claude-sonnet-5-5", "n": 16, "ts": "2026-12-18T15:12:26+00:00"}
+{"cost_usd": 0.003676, "done": 16, "duration_ms": 1850, "ts": "2026-12-18T15:12:30+00:00"}
+{"item": "M17", "kind": "answer", "model": "claude-sonnet-5-5", "n": 17, "ts": "2026-12-18T15:12:30+00:00"}
+{"cost_usd": 0.003638, "done": 17, "duration_ms": 1934, "ts": "2026-12-18T15:12:34+00:00"}
+{"item": "M18", "kind": "answer", "model": "claude-sonnet-5-5", "n": 18, "ts": "2026-12-18T15:12:34+00:00"}
+{"cost_usd": 0.003604, "done": 18, "duration_ms": 1766, "ts": "2026-12-18T15:12:37+00:00"}
+{"item": "M19", "kind": "answer", "model": "claude-sonnet-5-5", "n": 19, "ts": "2026-12-18T15:12:37+00:00"}
+{"cost_usd": 0.003602, "done": 19, "duration_ms": 1718, "ts": "2026-12-18T15:12:41+00:00"}
+{"item": "M20", "kind": "answer", "model": "claude-sonnet-5-5", "n": 20, "ts": "2026-12-18T15:12:41+00:00"}
+{"cost_usd": 0.003728, "done": 20, "duration_ms": 1960, "ts": "2026-12-18T15:12:45+00:00"}

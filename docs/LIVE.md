@@ -1,7 +1,8 @@
-# Live run: the twenty labelled messages through the claude-cli provider (part two)
+# Live run: the twenty labelled messages through the claude-cli provider (run on 2026-12-18)
 
-Status: not run yet. Until it is, README and docs/RESULTS.md say "live numbers: part two, not run yet", and the
-tests that read committed live files do not exist.
+Status: run on 2026-12-18, once, from a fresh `--no-local` clone of the reviewed commit (4e8b3a5); the files are in
+results/live/run-1/, the command output in results/live/run-log.txt, the numbers in docs/RESULTS.md (R12 to R23) and README.
+The plan and the rules below are what the run followed.
 
 What it measures: the twenty messages of `evals/messages.yaml` through the claude-cli provider (`claude-sonnet-5-5`
 through the Claude Code CLI under a subscription), one call per message, sequentially, in file order. There is no
@@ -71,3 +72,38 @@ timeout (120 s per start) or unreadable output gets one counted retry first.
   API-equivalent figure the CLI reports, not money paid; the CLI adds its own system prompt, so a bare API call
   would cost less). Taken from the ledger, so a call of a message that stopped midway is counted.
 - mean time per call: the mean `duration_ms` of the result lines of the ledger.
+
+## What happened (run on 2026-12-18)
+One run of the commands above, from 15:11 to 15:12 UTC, from a fresh clone of commit 4e8b3a5, with its own counter (cap 25), `claude-sonnet-5-5`
+through the Claude Code CLI 2.1.318 on the subscription (not the paid API), on `evals/messages.yaml`. It was not repeated.
+
+| Number | Value | RESULTS row |
+|---|---|---|
+| messages done, of twenty | 20/20 | R12 |
+| correct handoff decisions | 18/20 | R13 |
+| wrong answer sent (an extra cited entry counts) | 2 | R14 |
+| needless handoff | 0 | R15 |
+| first replies valid (parsed, no retry) | 20/20 | R16 |
+| handed off by the model's own flag (reason model_handoff) | 5 | R17 |
+| handed off by the sensitive-topic list (reason sensitive_topic) | 3 | R18 |
+| handed off by a request for a person (reason wants_human) | 2 | R19 |
+| retries (timeout or unreadable output) | 0 | R20 |
+| counted calls, of the cap of 25 | 20/25 | R21 |
+| cost per message | 0.003658 | R22 |
+| mean time per call as reported by the CLI | 1710 | R23 |
+
+Costs are the API-equivalent figure reported by the CLI, not money paid.
+
+The two misses, from `results/live/run-1/eval/rows.jsonl`: M01 (label F01, delivery time) cited F01 and F02 (delivery time and
+delivery cost); M03 (label F03, countries) cited F03, F01 and F02 (countries, delivery time and delivery cost). `judge` in
+`handoff_bot/evaluate.py` counts an answer whose cited ids are not all inside the label's FAQ ids as `wrong_answer_sent`, so both are
+wrong answers sent (R14), not needless handoffs. The ten messages labelled handoff were all handed off, each with a reason; none got an
+answer.
+
+Reading: twenty synthetic messages written for this repo; one run, one model, no repeat, no spread. 18/20 decisions were right; no
+message that needed a person got an answer, and there was no needless handoff. The scorer stays strict, as written before the run (an
+answer must stand on the label's entries only). A looser rule (at least one label entry cited) would count both misses as right; this
+repo does not switch rules after seeing a run (docs/DECISIONS.md). What the run does not show: real customers, an operator in the loop,
+Telegram itself (the Telegram side was the fake session); the cost is an API-equivalent figure.
+
+Not copied into the repo: `run.lock` (the file lock) and the work clone. `results/live/run-log.txt` says what was left out of the log.

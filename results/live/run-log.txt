@@ -1,0 +1,44 @@
+Live run of docs/LIVE.md on 2026-12-18: the command output of one run of run_live.sh, from its own --no-local clone, with its own
+counter (cap 25 = 20 answer starts + up to 5 retries). The files of the run are in results/live/run-1/.
+All times (the `=== HH:MM:SS` stamp) are UTC; the host clock was one hour ahead. The counted calls are stamped in calls.jsonl (UTC too).
+Run 1: 15:11:29 to 15:12:45 UTC, from a clone of 4e8b3a5, claude-sonnet-5-5 through the Claude Code CLI 2.1.318 on the subscription (not
+  the paid API), on evals/messages.yaml. 20 of 20 messages done, 20 counted calls, 0 retries, no stop.
+Line cut: run_live.sh prints each `===` command line through `cut -c1-200`: the `eval` command line ends inside the path of `--out`
+  (shown here as `--out results/live/run-1`; the full command is in docs/LIVE.md, the files are in results/live/run-1/eval).
+Paths: the command lines, the output lines and the grep lines held host paths. The results directory is written as
+  `results/live/run-1` (where the committed files are). Nothing else in the kept lines was changed.
+Left out (not copied anywhere): the line naming the login used (it holds no secret), the work / results line (host paths), the git line
+  (it printed the commit title), the pip line, and the final DONE line (host paths).
+Left out of the files: run.lock (the file lock, no content), and the work clone (a venv, a checkout, host paths).
+Code that ran: 4e8b3a5, Claude Code CLI 2.1.318, model claude-sonnet-5-5, subscription login (not the paid API).
+Nothing in the imported files was changed: each was copied with cp -a and compared with cmp.
+------------------------------------------------------------------------
+=== 15:11:29 python -m handoff_bot eval --provider claude-cli --calls results/live/run-1/calls.jsonl --cap 25 --out results/live/run-1
+messages: 20 of 20 done, correct decisions 18, wrong answer sent 2, needless handoff 0, first replies valid 20 -> results/live/run-1/eval
+=== rc=0 calls=20
+=== 15:12:45 python -m handoff_bot live-stats --out results/live/run-1/eval --calls results/live/run-1/calls.jsonl
+{
+  "calls_with_duration": 20,
+  "correct_decisions": 18,
+  "cost_per_message_usd": 0.003658,
+  "counted_calls": 20,
+  "first_replies_valid": 20,
+  "handoff_reasons": {
+    "model_handoff": 5,
+    "sensitive_topic": 3,
+    "wants_human": 2
+  },
+  "handoffs": 10,
+  "label_answer": 10,
+  "label_handoff": 10,
+  "mean_ms_per_call": 1710,
+  "messages": 20,
+  "model_alone_would_send_wrongly": 0,
+  "needless_handoff": 0,
+  "retries": 0,
+  "rules_caught_of_those": 0,
+  "wrong_answer_sent": 2
+}
+=== rc=0 calls=20
+=== raw session_id / uuid values left in results/live/run-1/eval (expect none):
+=== digit runs of ten or more in results/live/run-1/eval and the ledger (expect none): 0

@@ -24,7 +24,12 @@ def test_the_readme_has_every_template_heading_the_diagram_and_the_live_status()
     for heading in HEADINGS:
         assert heading in README, heading
     assert "```mermaid" in README and "rules by code" in README
-    assert "live numbers: part two, not run yet" in README
+    # the live run happened: no file says it is still to do, the live bullets are there
+    for name in ("README.md", "docs/LIVE.md", "docs/RESULTS.md"):
+        text = (ROOT / name).read_text()
+        assert "not run yet" not in text and "No live model run exists yet" not in text, name
+    assert "Live run (docs/LIVE.md, files in results/live/run-1/, run on 2026-12-18)" in README
+    assert "Reading of the live run" in README and "[R13]" in README
 
 
 def test_the_stack_line_names_every_runtime_dependency():
